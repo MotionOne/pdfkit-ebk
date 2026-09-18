@@ -29,6 +29,7 @@
     "@eslint/js": "^10.0.1",
     "@rollup/plugin-babel": "^7.1.0",
     "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "brace": "^0.11.1",
     "browserify": "^17.0.1",
@@ -54,6 +55,7 @@
     "fflate": "^0.8.3",
     "fontkit": "^3.0.0",
     "linebreak": "^2.0.0",
+    "pdf-lib": "^1.17.1",
     "png-js": "^3.0.0"
   },
   "scripts": {

@@ -1,5 +1,6 @@
 import { babel } from '@rollup/plugin-babel';
 import commonjs from '@rollup/plugin-commonjs';
+import json from '@rollup/plugin-json';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import asset from './tools/asset-plugin.mjs';
 import binary from './tools/binary-plugin.mjs';
@@ -22,6 +23,7 @@ const external = [
   '@noble/ciphers/aes',
   'crypto',
   'saslprep',
+  'pdf-lib',
 ];
 
 const supportedBrowsers = [
@@ -143,7 +145,8 @@ export default [
       name: 'PDFDocument',
       exports: 'default',
     },
-    plugins: browserPlugins(commonjs()),
+    // json: pdf-lib's standard fonts ship as .json modules
+    plugins: browserPlugins(commonjs(), json()),
   },
   // Experimental helpers for collecting document output.
   {
