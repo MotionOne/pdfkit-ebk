@@ -6,7 +6,6 @@ import { logData } from './helpers';
 import {
   PDFDocument as PDFLibDocument,
   PDFRawStream,
-  PDFRef,
   PDFString,
   PDFHexString,
   PDFName,
@@ -15,14 +14,14 @@ import {
   PDFNull,
   PDFArray,
   PDFDict,
-  PDFContext
+  PDFContext,
 } from 'pdf-lib';
 
-const written = chunks =>
+const written = (chunks) =>
   Buffer.concat(
-    chunks.map(chunk =>
-      Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary')
-    )
+    chunks.map((chunk) =>
+      Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary'),
+    ),
   ).toString('binary');
 
 describe('PDFBridge', () => {
@@ -99,7 +98,9 @@ describe('PDFBridge', () => {
 
       const value = bridge.copy(dict);
 
-      expect(PDFObject.convert(value)).toBe('<<\n/Subtype /Form\n/FormType 1\n>>');
+      expect(PDFObject.convert(value)).toBe(
+        '<<\n/Subtype /Form\n/FormType 1\n>>',
+      );
     });
 
     test('nested containers convert', () => {
@@ -120,20 +121,24 @@ describe('PDFBridge', () => {
   describe('indirect objects', () => {
     let source;
 
-    const findFlateStream = context =>
+    const findFlateStream = (context) =>
       context
         .enumerateIndirectObjects()
         .find(
           ([, object]) =>
             object instanceof PDFRawStream &&
-            object.dict.get(PDFName.of('Filter')) !== undefined
+            object.dict.get(PDFName.of('Filter')) !== undefined,
         );
 
     beforeAll(async () => {
       const buffer = fs.readFileSync('examples/kitchen-sink.pdf');
       // jsdom and node do not share a Uint8Array, so hand pdf-lib one this
       // environment recognises
-      const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+      const bytes = new Uint8Array(
+        buffer.buffer,
+        buffer.byteOffset,
+        buffer.byteLength,
+      );
       source = await PDFLibDocument.load(bytes, { updateMetadata: false });
     });
 
@@ -209,7 +214,9 @@ describe('PDFBridge', () => {
       document.end();
 
       const output = Buffer.concat(
-        chunks.map(chunk => (Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary')))
+        chunks.map((chunk) =>
+          Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary'),
+        ),
       );
       expect(output.includes(Buffer.from(stream.contents))).toBe(true);
     });

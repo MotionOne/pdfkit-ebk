@@ -1,23 +1,33 @@
+import { vi } from 'vitest';
 import PDFKitDocument from '../../lib/document';
+import PDFBridge from '../../lib/pdf_bridge';
 import { logData } from './helpers';
 import {
   PDFDocument as PDFLibDocument,
   PDFName,
   PDFString,
-  degrees
+  degrees,
 } from 'pdf-lib';
 
 const KITCHEN_SINK = 'examples/kitchen-sink.pdf'; // page 1 is 612 x 792
 
-const output = chunks =>
+const output = (chunks) =>
   Buffer.concat(
-    chunks.map(chunk =>
-      Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary')
-    )
+    chunks.map((chunk) =>
+      Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary'),
+    ),
   ).toString('binary');
 
+// The whole file, header included, which _write logging starts too late to see
+const collect = (document) =>
+  new Promise((resolve) => {
+    const chunks = [];
+    document.on('data', (chunk) => chunks.push(chunk));
+    document.on('end', () => resolve(new Uint8Array(Buffer.concat(chunks))));
+  });
+
 // pdfkit rounds every number it writes to six decimals
-const round = value => Math.round(value * 1e6) / 1e6;
+const round = (value) => Math.round(value * 1e6) / 1e6;
 
 const newDocument = () =>
   new PDFKitDocument({ compress: false, size: [1000, 1000], margin: 0 });
@@ -116,7 +126,9 @@ describe('placePdf', () => {
 
     // taller than wide, so the height is the limit: 300/792
     const scale = round(300 / 792);
-    expect(output(data)).toContain(`q\n${scale} 0 0 -${scale} 0 300 cm\n/Fx1 Do\nQ`);
+    expect(output(data)).toContain(
+      `q\n${scale} 0 0 -${scale} 0 300 cm\n/Fx1 Do\nQ`,
+    );
   });
 
   test('covers the given box', async () => {
@@ -131,7 +143,7 @@ describe('placePdf', () => {
     const scale = round(300 / 612);
     const height = round((792 * 300) / 612);
     expect(output(data)).toContain(
-      `q\n${scale} 0 0 -${scale} 0 ${height} cm\n/Fx1 Do\nQ`
+      `q\n${scale} 0 0 -${scale} 0 ${height} cm\n/Fx1 Do\nQ`,
     );
   });
 
@@ -143,7 +155,7 @@ describe('placePdf', () => {
     document.placePdf(art, 0, 0, {
       fit: [300, 300],
       align: 'center',
-      valign: 'center'
+      valign: 'center',
     });
     document.end();
 
@@ -151,7 +163,7 @@ describe('placePdf', () => {
     const width = (612 * 300) / 792;
     // the drawn page is narrower than the box, so it shifts right
     expect(output(data)).toContain(
-      `q\n${scale} 0 0 -${scale} ${round((300 - width) / 2)} 300 cm\n/Fx1 Do\nQ`
+      `q\n${scale} 0 0 -${scale} ${round((300 - width) / 2)} 300 cm\n/Fx1 Do\nQ`,
     );
   });
 
@@ -163,14 +175,14 @@ describe('placePdf', () => {
     document.placePdf(art, 0, 0, {
       fit: [300, 300],
       align: 'right',
-      valign: 'bottom'
+      valign: 'bottom',
     });
     document.end();
 
     const scale = round(300 / 792);
     const width = (612 * 300) / 792;
     expect(output(data)).toContain(
-      `q\n${scale} 0 0 -${scale} ${round(300 - width)} 300 cm\n/Fx1 Do\nQ`
+      `q\n${scale} 0 0 -${scale} ${round(300 - width)} 300 cm\n/Fx1 Do\nQ`,
     );
   });
 
@@ -244,7 +256,7 @@ describe('placePdf boxes and caching', () => {
     const page = source.addPage([100, 100]);
     page.node.set(
       PDFName.of('Group'),
-      source.context.obj({ Type: 'Group', S: 'Transparency', CS: 'DeviceRGB' })
+      source.context.obj({ Type: 'Group', S: 'Transparency', CS: 'DeviceRGB' }),
     );
     const document = newDocument();
     const data = logData(document);
@@ -260,7 +272,7 @@ describe('placePdf boxes and caching', () => {
 });
 
 describe('placePdf with a rotated page', () => {
-  const rotatedPdf = async rotation => {
+  const rotatedPdf = async (rotation) => {
     const source = await PDFLibDocument.create();
     source.addPage([600, 800]).setRotation(degrees(rotation));
     return source.save();
@@ -320,15 +332,15 @@ describe('placePdf with optional content', () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const ocg = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Layer 1') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Layer 1') }),
     );
     source.catalog.set(
       PDFName.of('OCProperties'),
-      source.context.obj({ OCGs: [ocg], D: { Order: [ocg], ON: [ocg] } })
+      source.context.obj({ OCGs: [ocg], D: { Order: [ocg], ON: [ocg] } }),
     );
     page.node.set(
       PDFName.of('Resources'),
-      source.context.obj({ Properties: { MC0: ocg } })
+      source.context.obj({ Properties: { MC0: ocg } }),
     );
     return source.save();
   };
@@ -352,29 +364,29 @@ describe('placePdf with optional content', () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const artwork = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('CMYK') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('CMYK') }),
     );
     const cut = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Cut') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Cut') }),
     );
     source.catalog.set(
       PDFName.of('OCProperties'),
       source.context.obj({
         OCGs: [artwork, cut],
-        D: { Order: [artwork, cut], ON: [artwork], OFF: [cut] }
-      })
+        D: { Order: [artwork, cut], ON: [artwork], OFF: [cut] },
+      }),
     );
     page.node.set(
       PDFName.of('Resources'),
-      source.context.obj({ Properties: { MC0: artwork, MC1: cut } })
+      source.context.obj({ Properties: { MC0: artwork, MC1: cut } }),
     );
     page.node.set(
       PDFName.of('Contents'),
       source.context.register(
         source.context.stream(
-          '/OC /MC0 BDC 1 0 0 rg 0 0 50 50 re f EMC /OC /MC1 BDC 0 0 1 RG 0 0 50 50 re S EMC'
-        )
-      )
+          '/OC /MC0 BDC 1 0 0 rg 0 0 50 50 re f EMC /OC /MC1 BDC 0 0 1 RG 0 0 50 50 re S EMC',
+        ),
+      ),
     );
     return source.save();
   };
@@ -409,22 +421,22 @@ describe('placePdf with optional content', () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const first = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Front') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Front') }),
     );
     const second = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Back') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Back') }),
     );
     source.catalog.set(
       PDFName.of('OCProperties'),
       source.context.obj({
         OCGs: [first, second],
         // the panel shows them the other way round
-        D: { Order: [second, first], ON: [first, second] }
-      })
+        D: { Order: [second, first], ON: [first, second] },
+      }),
     );
     page.node.set(
       PDFName.of('Resources'),
-      source.context.obj({ Properties: { MC0: first, MC1: second } })
+      source.context.obj({ Properties: { MC0: first, MC1: second } }),
     );
 
     const document = newDocument();
@@ -434,22 +446,25 @@ describe('placePdf with optional content', () => {
     document.end();
 
     const properties = document._root.data.OCProperties;
-    expect(properties.D.Order).toEqual([properties.OCGs[1], properties.OCGs[0]]);
+    expect(properties.D.Order).toEqual([
+      properties.OCGs[1],
+      properties.OCGs[0],
+    ]);
   });
 
   test('does not invent an order when the source has none', async () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const group = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Watermark') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Watermark') }),
     );
     source.catalog.set(
       PDFName.of('OCProperties'),
-      source.context.obj({ OCGs: [group], D: { ON: [group] } })
+      source.context.obj({ OCGs: [group], D: { ON: [group] } }),
     );
     page.node.set(
       PDFName.of('Resources'),
-      source.context.obj({ Properties: { MC0: group } })
+      source.context.obj({ Properties: { MC0: group } }),
     );
 
     const document = newDocument();
@@ -466,21 +481,21 @@ describe('placePdf with optional content', () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const a = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Option A') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Option A') }),
     );
     const b = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Option B') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Option B') }),
     );
     source.catalog.set(
       PDFName.of('OCProperties'),
       source.context.obj({
         OCGs: [a, b],
-        D: { Order: [a, b], ON: [a], OFF: [b], RBGroups: [[a, b]] }
-      })
+        D: { Order: [a, b], ON: [a], OFF: [b], RBGroups: [[a, b]] },
+      }),
     );
     page.node.set(
       PDFName.of('Resources'),
-      source.context.obj({ Properties: { MC0: a, MC1: b } })
+      source.context.obj({ Properties: { MC0: a, MC1: b } }),
     );
 
     const document = newDocument();
@@ -539,18 +554,18 @@ describe('placePdf with optional content', () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const group = source.context.register(
-      source.context.obj({ Type: 'OCG', Name: PDFString.of('Guides') })
+      source.context.obj({ Type: 'OCG', Name: PDFString.of('Guides') }),
     );
     source.catalog.set(
       PDFName.of('OCProperties'),
       source.context.obj({
         OCGs: [group],
-        D: { BaseState: PDFName.of('OFF'), Order: [group] }
-      })
+        D: { BaseState: PDFName.of('OFF'), Order: [group] },
+      }),
     );
     page.node.set(
       PDFName.of('Resources'),
-      source.context.obj({ Properties: { MC0: group } })
+      source.context.obj({ Properties: { MC0: group } }),
     );
 
     const document = newDocument();
@@ -581,7 +596,9 @@ describe('placePdf failures', () => {
     const source = await PDFLibDocument.create();
     const page = source.addPage([100, 100]);
     const undecodable = source.context.register(
-      source.context.stream('nonsense', { Filter: PDFName.of('CCITTFaxDecode') })
+      source.context.stream('nonsense', {
+        Filter: PDFName.of('CCITTFaxDecode'),
+      }),
     );
     page.node.set(PDFName.of('Contents'), undecodable);
 
@@ -606,6 +623,77 @@ describe('placePdf failures', () => {
     expect(document._waiting).toBeGreaterThan(0); // only the document's own objects
     document.end();
     expect(document._waiting).toBe(0);
+  });
+
+  test('a copy that fails halfway leaves an object stream document finishable', async () => {
+    // Objects without a stream go into an object stream and never get an
+    // offset, so the cleanup must not take a missing offset to mean unfinished
+    const document = new PDFKitDocument({
+      pdfVersion: '1.5',
+      objectStreams: true,
+      size: [1000, 1000],
+      margin: 0,
+    });
+    const file = collect(document);
+
+    // The graphics state is copied and finished before the image is reached
+    const source = await PDFLibDocument.create();
+    const page = source.addPage([100, 100]);
+    const context = source.context;
+    page.node.set(
+      PDFName.of('Resources'),
+      context.obj({
+        ExtGState: { GS1: context.register(context.obj({ CA: 0.5 })) },
+        XObject: { Im1: context.register(context.stream('image')) },
+      }),
+    );
+    const art = await document.openPdf(
+      await source.save({ useObjectStreams: false }),
+    );
+
+    const copyStream = vi
+      .spyOn(PDFBridge.prototype, 'copyStream')
+      .mockImplementation(() => {
+        throw new Error('cannot copy');
+      });
+    try {
+      expect(() => document.placePdf(art, 0, 0)).toThrow('cannot copy');
+    } finally {
+      copyStream.mockRestore();
+    }
+    document.end();
+
+    expect(document._waiting).toBe(0);
+    const written = await PDFLibDocument.load(await file);
+    expect(written.getPageCount()).toBe(1);
+  });
+});
+
+describe('placePdf with object streams', () => {
+  test('writes a document pdf-lib can read back', async () => {
+    const document = new PDFKitDocument({
+      pdfVersion: '1.5',
+      objectStreams: true,
+      size: [1000, 1000],
+      margin: 0,
+    });
+    const file = collect(document);
+    const art = await document.openPdf(KITCHEN_SINK);
+
+    document.placePdf(art, 0, 0);
+    document.placePdf(art, 0, 0, { page: 1 });
+    document.end();
+
+    expect(document._waiting).toBe(0);
+    const written = await PDFLibDocument.load(await file);
+    const xobjects = written
+      .getPage(0)
+      .node.Resources()
+      .lookup(PDFName.of('XObject'));
+    expect(xobjects.keys().map((key) => key.asString())).toEqual([
+      '/Fx1',
+      '/Fx2',
+    ]);
   });
 });
 

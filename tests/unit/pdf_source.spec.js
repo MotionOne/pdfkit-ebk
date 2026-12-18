@@ -7,14 +7,14 @@ const KITCHEN_SINK = 'examples/kitchen-sink.pdf';
 
 // jsdom and node do not share a Uint8Array, so hand pdf-lib one this
 // environment recognises
-const asBytes = buffer =>
+const asBytes = (buffer) =>
   new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 
-const pdfkitBytes = options =>
-  new Promise(resolve => {
+const pdfkitBytes = (options) =>
+  new Promise((resolve) => {
     const document = new PDFKitDocument(options);
     const chunks = [];
-    document.on('data', chunk => chunks.push(chunk));
+    document.on('data', (chunk) => chunks.push(chunk));
     document.on('end', () => resolve(Buffer.concat(chunks)));
     document.text('hello', 40, 40);
     document.end();
