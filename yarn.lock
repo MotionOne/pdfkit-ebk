@@ -1375,6 +1375,45 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@edicus/pdfkit@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@edicus/pdfkit@workspace:."
+  dependencies:
+    "@babel/core": "npm:^8.1.2"
+    "@babel/plugin-external-helpers": "npm:^8.0.1"
+    "@babel/preset-env": "npm:^8.0.7"
+    "@eslint/js": "npm:^10.0.1"
+    "@noble/ciphers": "npm:^2.4.0"
+    "@noble/hashes": "npm:^2.4.0"
+    "@rollup/plugin-babel": "npm:^7.1.0"
+    "@rollup/plugin-commonjs": "npm:^29.0.3"
+    "@rollup/plugin-json": "npm:^6.1.0"
+    "@rollup/plugin-node-resolve": "npm:^16.0.3"
+    brace: "npm:^0.11.1"
+    browserify: "npm:^17.0.1"
+    canvas: "npm:^3.2.3"
+    codemirror: "npm:~5.65.21"
+    eslint: "npm:^10.14.0"
+    fflate: "npm:^0.8.3"
+    fontkit: "npm:^3.0.0"
+    gh-pages: "npm:^6.3.0"
+    globals: "npm:^17.14.0"
+    jest-diff: "npm:^30.5.2"
+    jest-image-snapshot: "npm:^6.5.2"
+    linebreak: "npm:^2.0.0"
+    markdown-it: "npm:^15.0.3"
+    pdf-lib: "npm:^1.17.1"
+    pdfjs-dist: "npm:^5.7.284"
+    png-js: "npm:^3.0.0"
+    prettier: "npm:3.10.0"
+    pug: "npm:^3.0.4"
+    rollup: "npm:^4.68.2"
+    sharp: "npm:^0.35.5"
+    vite: "npm:^8.3.8"
+    vitest: "npm:^5.1.0"
+  languageName: unknown
+  linkType: soft
+
 "@emnapi/core@npm:2.0.0-beta.2":
   version: 2.0.0-beta.2
   resolution: "@emnapi/core@npm:2.0.0-beta.2"
@@ -5936,45 +5975,6 @@ __metadata:
   checksum: 10c0/5ff7678e9b197acb90b22329753c11e45dbb862d8e1d721e311fc13d5cfab4f6b87114d75307b5db8b057e25c732226ef0a9feff89dbb1f2bbc3ef362ca649af
   languageName: node
   linkType: hard
-
-"pdfkit@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "pdfkit@workspace:."
-  dependencies:
-    "@babel/core": "npm:^8.1.2"
-    "@babel/plugin-external-helpers": "npm:^8.0.1"
-    "@babel/preset-env": "npm:^8.0.7"
-    "@eslint/js": "npm:^10.0.1"
-    "@noble/ciphers": "npm:^2.4.0"
-    "@noble/hashes": "npm:^2.4.0"
-    "@rollup/plugin-babel": "npm:^7.1.0"
-    "@rollup/plugin-commonjs": "npm:^29.0.3"
-    "@rollup/plugin-json": "npm:^6.1.0"
-    "@rollup/plugin-node-resolve": "npm:^16.0.3"
-    brace: "npm:^0.11.1"
-    browserify: "npm:^17.0.1"
-    canvas: "npm:^3.2.3"
-    codemirror: "npm:~5.65.21"
-    eslint: "npm:^10.14.0"
-    fflate: "npm:^0.8.3"
-    fontkit: "npm:^3.0.0"
-    gh-pages: "npm:^6.3.0"
-    globals: "npm:^17.14.0"
-    jest-diff: "npm:^30.5.2"
-    jest-image-snapshot: "npm:^6.5.2"
-    linebreak: "npm:^2.0.0"
-    markdown-it: "npm:^15.0.3"
-    pdf-lib: "npm:^1.17.1"
-    pdfjs-dist: "npm:^5.7.284"
-    png-js: "npm:^3.0.0"
-    prettier: "npm:3.10.0"
-    pug: "npm:^3.0.4"
-    rollup: "npm:^4.68.2"
-    sharp: "npm:^0.35.5"
-    vite: "npm:^8.3.8"
-    vitest: "npm:^5.1.0"
-  languageName: unknown
-  linkType: soft
 
 "picocolors@npm:^1.0.0, picocolors@npm:^1.1.1":
   version: 1.1.1
