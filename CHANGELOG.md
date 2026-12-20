@@ -2,6 +2,11 @@
 
 ### Unreleased
 
+### [v0.21.0-ebk.1] - 2026-12-20
+
+- Published to npm as `@edicus/pdfkit` (MotionOne fork of pdfkit 0.21.0). Install it under the `pdfkit` name with an alias: `"pdfkit": "npm:@edicus/pdfkit@0.21.0-ebk.1"`
+- Add `doc.openPdf`, `doc.placePdf` and `doc.addPdf` to place a page of an external PDF as a Form XObject (see `research/addpdf/USAGE.md`)
+
 ### [v0.21.0] - 2026-11-19
 
 - Fix gradients whose last stop comes before 1 stretching the stops over the whole gradient. The last color now stays solid from that stop to the end
