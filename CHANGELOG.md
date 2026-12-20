@@ -2,6 +2,13 @@
 
 ### Unreleased
 
+### [v0.21.0-ebk.2] - 2026-12-21
+
+- Add `handle.box(page, box)`, which tells where a page box sits in the source page, before its `/Rotate`
+- Make `handle.embed(page, box)` public. It returns the page as a form XObject, `{ label, ref, width, height }`, which outlives the handle
+- Add `doc.drawPdfForm(form)`, which paints such a form on the current page with the current transformation, for a placement `placePdf` cannot express such as a clip
+- Fix a trim, bleed or art box on a parent `Pages` node being read as the page's own, and a missing one falling back to the media box. As in ISO 32000-1 table 30, only the media and crop boxes are inherited and the others fall back to the crop box. A box that is not four numbers is treated as missing
+
 ### [v0.21.0-ebk.1] - 2026-12-20
 
 - Published to npm as `@edicus/pdfkit` (MotionOne fork of pdfkit 0.21.0). Install it under the `pdfkit` name with an alias: `"pdfkit": "npm:@edicus/pdfkit@0.21.0-ebk.1"`

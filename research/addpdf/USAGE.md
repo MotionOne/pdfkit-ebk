@@ -77,7 +77,10 @@ doc.placePdf(art, 0, 0, { scale: 0.5 });    // 50%
 | `'crop'` | 기본값. 화면에 보이는 영역 |
 | `'media'` | 용지 전체 |
 
-요청한 박스가 원본에 없으면 MediaBox로 떨어진다. 뷰어와 같은 동작이다.
+요청한 박스가 원본 쪽에 없으면 뷰어처럼 대신할 박스를 쓴다(ISO 32000-1 표 30). CropBox가 없으면
+MediaBox를, TrimBox·BleedBox·ArtBox가 없으면 CropBox를 쓴다. 상위 Pages에서 물려받는 것은
+MediaBox와 CropBox뿐이다. 상위 Pages에 TrimBox가 있어도 쪽의 재단 범위로 보지 않는다.
+숫자 넷이 아닌 박스는 없는 것으로 본다.
 
 ```js
 const art = await doc.openPdf('artwork.pdf');
@@ -94,8 +97,13 @@ const art = await doc.openPdf('artwork.pdf');
 
 art.pageCount          // 4
 art.size(0, 'trim')    // { width, height } — pt, 원본 /Rotate가 반영된 값
+art.box(0, 'trim')     // { x, y, width, height } — pt, 원본 쪽 좌표, /Rotate 전
 art.rotation(0)        // 90 — 원본 /Rotate
+art.embed(0, 'trim')   // { label, ref, width, height } — 이 쪽의 Form XObject
 ```
+
+`box()`는 박스가 원본 쪽의 어디에 있는지 준다. 재단 범위 안의 한 부분만 보이게 자르는 것처럼
+`placePdf`의 옵션으로 안 되는 배치를 직접 계산할 때 쓴다.
 
 핸들은 **그 문서에 묶인다.** 임베드된 Form XObject가 해당 pdfkit 문서의 객체이기 때문이다.
 다른 `PDFDocument` 인스턴스에 재사용하면 안 된다. 문서를 새로 만들면 다시 `openPdf`한다.
@@ -153,6 +161,29 @@ await doc.addPdf(bytes, 20, 40, { pdf_id: job.id, width: 260 });
 
 `pdf_id`를 주면 같은 버퍼를 다시 넘겨도 재파싱하지 않는다. 경로로 열 때는 경로가 키가 된다.
 
+### 직접 계산한 행렬로 놓기
+
+자르기, 돌리기처럼 `placePdf`로 안 되는 배치는 `embed()`로 Form XObject를 받아 `drawPdfForm()`으로
+그린다. `drawPdfForm()`은 지금 쪽에 Form을 등록하고 지금 변환 행렬 그대로 그린다. 행렬과 자르기는
+부르는 쪽이 `save`/`clip`/`transform`/`restore`로 정한다.
+
+Form의 좌표는 PDF처럼 아래가 0이다. 고른 박스의 왼쪽 아래가 (0, 0), 원본 `/Rotate`를 돌린 뒤의
+오른쪽 위가 (`width`, `height`)다. pdfkit 좌표(위가 0)에서 바로 서게 그리려면 위아래를 뒤집는다.
+
+```js
+const form = (await doc.openPdf(bytes)).embed(0, 'media');
+
+doc.save();
+doc.rect(x, y, w, h).clip();                       // 조각 밖은 잘라 낸다
+doc.transform(w / form.width, 0, 0, -h / form.height, x, y + h);
+doc.drawPdfForm(form);
+doc.restore();
+```
+
+받은 Form은 핸들이 없어도 같은 문서의 다른 쪽에 다시 그릴 수 있다. 원본 PDF를 들고 있지 않아도
+되므로, 많은 PDF를 놓는 문서에서 메모리를 아낀다. 같은 쪽과 박스로 `embed()`를 다시 부르면 같은
+Form을 준다.
+
 ---
 
 ## 같이 넘어오는 것과 안 넘어오는 것
@@ -190,7 +221,7 @@ await doc.addPdf(bytes, 20, 40, { pdf_id: job.id, width: 260 });
 
 1. **`openPdf`/`addPdf`는 반드시 `await`한다.** `doc.end()` 이후에 객체가 할당되면 문서가
    완성되지 않는다.
-2. **핸들을 문서 간에 재사용하지 않는다.** 위의 "핸들" 절 참고.
+2. **핸들과 `embed()`로 받은 Form을 문서 간에 재사용하지 않는다.** 위의 "핸들" 절 참고.
 3. **앱에서는 파싱을 pdfkit에 맡긴다.** 앱이 pdf-lib을 직접 로드해 객체를 만들어 넘기면
    클래스 판별이 조용히 실패한다(같은 클래스가 두 번 로드되기 때문). 경로나 버퍼만 넘긴다.
 

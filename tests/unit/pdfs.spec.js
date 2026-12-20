@@ -708,3 +708,112 @@ describe('addPdf', () => {
     expect(output(data)).toContain('q\n0.5 0 0 -0.5 40 456 cm\n/Fx1 Do\nQ');
   });
 });
+
+describe('handle.box', () => {
+  test('reports where the box sits in the source page', async () => {
+    const source = await PDFLibDocument.create();
+    source.addPage([600, 800]).setTrimBox(20, 30, 500, 700);
+
+    const document = newDocument();
+    const art = await document.openPdf(await source.save());
+
+    expect(art.box(0, 'trim')).toEqual({
+      x: 20,
+      y: 30,
+      width: 500,
+      height: 700,
+    });
+    expect(art.box(0, 'media')).toEqual({
+      x: 0,
+      y: 0,
+      width: 600,
+      height: 800,
+    });
+    // The crop box is the default, as for placePdf
+    expect(art.box()).toEqual({ x: 0, y: 0, width: 600, height: 800 });
+  });
+
+  test('is the box before the page rotation, unlike size', async () => {
+    const source = await PDFLibDocument.create();
+    source.addPage([600, 800]).setRotation(degrees(90));
+
+    const document = newDocument();
+    const art = await document.openPdf(await source.save());
+
+    expect(art.box(0, 'media')).toEqual({
+      x: 0,
+      y: 0,
+      width: 600,
+      height: 800,
+    });
+    expect(art.size(0, 'media')).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe('embed and drawPdfForm', () => {
+  test('gives the form with its label and displayed size', async () => {
+    const source = await PDFLibDocument.create();
+    source.addPage([600, 800]).setRotation(degrees(90));
+
+    const document = newDocument();
+    const art = await document.openPdf(await source.save());
+    const form = art.embed(0, 'media');
+    document.end();
+
+    expect(form.label).toBe('Fx1');
+    expect(form.ref).toBeDefined();
+    expect(form.width).toBe(800);
+    expect(form.height).toBe(600);
+  });
+
+  test('gives the same form for the same page and box', async () => {
+    const document = newDocument();
+    const art = await document.openPdf(KITCHEN_SINK);
+
+    expect(art.embed(0, 'media')).toBe(art.embed(0, 'media'));
+    expect(art.embed(0, 'crop')).not.toBe(art.embed(0, 'media'));
+    document.end();
+  });
+
+  test('draws the form with the transformation the caller set', async () => {
+    const document = newDocument();
+    const data = logData(document);
+    const art = await document.openPdf(KITCHEN_SINK);
+    const form = art.embed(0, 'media');
+
+    document.save();
+    document.rect(10, 10, 100, 100).clip();
+    document.transform(0.5, 0, 0, -0.5, 40, 456);
+    document.drawPdfForm(form);
+    document.restore();
+    document.end();
+
+    const written = output(data);
+    expect(written).toContain('W n\n0.5 0 0 -0.5 40 456 cm\n/Fx1 Do\nQ');
+    expect(written).toMatch(/\/XObject <<\n\/Fx1 \d+ 0 R/);
+  });
+
+  test('draws the form on later pages without the handle', async () => {
+    const document = newDocument();
+    const data = logData(document);
+    const form = (await document.openPdf(KITCHEN_SINK)).embed(0, 'media');
+
+    document.drawPdfForm(form);
+    document.addPage();
+    document.drawPdfForm(form);
+    document.end();
+
+    const written = output(data);
+    expect(written.match(/\/Subtype \/Form/g)).toHaveLength(1);
+    expect(written.match(/\/Fx1 Do/g)).toHaveLength(2);
+    expect(written.match(/\/XObject <<\n\/Fx1 \d+ 0 R/g)).toHaveLength(2);
+  });
+
+  test('returns the document so calls can be chained', async () => {
+    const document = newDocument();
+    const form = (await document.openPdf(KITCHEN_SINK)).embed();
+
+    expect(document.drawPdfForm(form)).toBe(document);
+    document.end();
+  });
+});
