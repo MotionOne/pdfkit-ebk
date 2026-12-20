@@ -1,5 +1,5 @@
 {
-  "name": "pdfkit",
+  "name": "@edicus/pdfkit",
   "description": "A JavaScript PDF generation library",
   "keywords": [
     "pdf",
@@ -9,7 +9,7 @@
     "document",
     "vector"
   ],
-  "version": "0.21.0",
+  "version": "0.21.0-ebk.1",
   "homepage": "http://pdfkit.org/",
   "author": {
     "name": "Devon Govett",
@@ -19,9 +19,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/foliojs/pdfkit.git"
+    "url": "https://github.com/MotionOne/pdfkit-ebk.git"
   },
-  "bugs": "https://github.com/foliojs/pdfkit/issues",
+  "bugs": "https://github.com/MotionOne/pdfkit-ebk/issues",
   "devDependencies": {
     "@babel/core": "^8.1.2",
     "@babel/plugin-external-helpers": "^8.0.1",
@@ -164,5 +164,8 @@
   "packageManager": "yarn@4.18.1",
   "files": [
     "js"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }
