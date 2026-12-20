@@ -1,7 +1,7 @@
 import fs from 'fs';
 import PDFKitDocument from '../../lib/document';
 import PDFSource from '../../lib/pdf_source';
-import { PDFDocument as PDFLibDocument, degrees } from 'pdf-lib';
+import { PDFDocument as PDFLibDocument, PDFName, degrees } from 'pdf-lib';
 
 const KITCHEN_SINK = 'examples/kitchen-sink.pdf';
 
@@ -72,6 +72,125 @@ describe('PDFSource geometry', () => {
     const source = await PDFSource.open(KITCHEN_SINK);
 
     expect(source.size(0, 'trim')).toEqual({ width: 612, height: 792 });
+  });
+
+  test('reports where the box sits, not only its size', async () => {
+    const document = await PDFLibDocument.create();
+    const page = document.addPage([600, 800]);
+    page.setTrimBox(20, 30, 500, 700);
+
+    const source = await PDFSource.open(await document.save());
+
+    expect(source.box(0, 'trim')).toEqual({
+      x: 20,
+      y: 30,
+      width: 500,
+      height: 700,
+    });
+  });
+
+  test('normalises a box given with its corners swapped', async () => {
+    const document = await PDFLibDocument.create();
+    const page = document.addPage([600, 800]);
+    page.node.set(
+      PDFName.of('TrimBox'),
+      document.context.obj([520, 730, 20, 30]),
+    );
+
+    const source = await PDFSource.open(await document.save());
+
+    expect(source.box(0, 'trim')).toEqual({
+      x: 20,
+      y: 30,
+      width: 500,
+      height: 700,
+    });
+  });
+
+  test('reads a box stored as an indirect object', async () => {
+    const document = await PDFLibDocument.create();
+    const page = document.addPage([600, 800]);
+    const rect = document.context.register(
+      document.context.obj([20, 30, 520, 730]),
+    );
+    page.node.set(PDFName.of('TrimBox'), rect);
+
+    const source = await PDFSource.open(await document.save());
+
+    expect(source.box(0, 'trim')).toEqual({
+      x: 20,
+      y: 30,
+      width: 500,
+      height: 700,
+    });
+  });
+
+  test('falls back to the crop box when the trim, bleed or art box is absent', async () => {
+    const document = await PDFLibDocument.create();
+    document.addPage([600, 800]).setCropBox(10, 10, 300, 400);
+
+    const source = await PDFSource.open(await document.save());
+    const crop = { x: 10, y: 10, width: 300, height: 400 };
+
+    expect(source.box(0, 'trim')).toEqual(crop);
+    expect(source.box(0, 'bleed')).toEqual(crop);
+    expect(source.box(0, 'art')).toEqual(crop);
+  });
+
+  test('inherits the crop box from the page tree', async () => {
+    const document = await PDFLibDocument.create();
+    document.addPage([600, 800]);
+    document.catalog
+      .Pages()
+      .set(PDFName.of('CropBox'), document.context.obj([10, 10, 310, 410]));
+
+    const source = await PDFSource.open(await document.save());
+
+    expect(source.box(0, 'crop')).toEqual({
+      x: 10,
+      y: 10,
+      width: 300,
+      height: 400,
+    });
+  });
+
+  test('does not inherit the trim box from the page tree', async () => {
+    const document = await PDFLibDocument.create();
+    document.addPage([600, 800]);
+    document.catalog
+      .Pages()
+      .set(PDFName.of('TrimBox'), document.context.obj([20, 30, 520, 730]));
+
+    const source = await PDFSource.open(await document.save());
+
+    expect(source.box(0, 'trim')).toEqual({
+      x: 0,
+      y: 0,
+      width: 600,
+      height: 800,
+    });
+  });
+
+  test('ignores a malformed box and falls back', async () => {
+    const document = await PDFLibDocument.create();
+    const page = document.addPage([600, 800]);
+    page.node.set(PDFName.of('TrimBox'), document.context.obj([20, 30, 520]));
+    page.node.set(
+      PDFName.of('BleedBox'),
+      document.context.obj([0, 0, '/x', 1]),
+    );
+
+    const source = await PDFSource.open(await document.save());
+    const media = { x: 0, y: 0, width: 600, height: 800 };
+
+    expect(source.box(0, 'trim')).toEqual(media);
+    expect(source.box(0, 'bleed')).toEqual(media);
+  });
+
+  test('rejects an unknown box', async () => {
+    const source = await PDFSource.open(KITCHEN_SINK);
+
+    expect(() => source.box(0, 'paper')).toThrow(/unknown box/);
   });
 
   test('reports the page rotation', async () => {
